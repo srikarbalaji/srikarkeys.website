@@ -1,0 +1,21 @@
+node_modules
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+.data
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.local
+.env.*
+!.env.example
+
+# Local tooling and scratch output (never part of the shipped site)
+.freebuff
+.cloud-attachments
+screenshots
+coverage
+*.log
