@@ -8,6 +8,7 @@
  *   meera@srikeysacademy.com    student
  *   ananya@srikeysacademy.com   teacher, primary for Aarav + Meera
  *   arjun@srikeysacademy.com    teacher, assigned Meera (piano), not primary
+ *   admin@srikeysacademy.com    admin (academy management)
  *
  * Meeting links, receipts, badges and report drafts are demo data.
  * Meeting URLs use a "demo-" code and will not connect to a real room.
@@ -24,6 +25,46 @@ mkdirSync(path.dirname(file), { recursive: true });
 
 const db = new DatabaseSync(file);
 db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+
+/**
+ * Seed guard.
+ *
+ * Seeding is destructive: it resets 27 tables and writes demo accounts. Once
+ * the academy has real accounts in the file, running it would destroy live
+ * records, so the script refuses unless SRIKEYS_ALLOW_RESEED=1 is set
+ * deliberately for a throwaway database.
+ */
+const DEMO_EMAILS = new Set([
+  "aarav@srikeysacademy.com",
+  "parent@srikeysacademy.com",
+  "meera@srikeysacademy.com",
+  "ananya@srikeysacademy.com",
+  "arjun@srikeysacademy.com",
+  "admin@srikeysacademy.com",
+]);
+
+let existingAccounts = [];
+try {
+  existingAccounts = db.prepare("SELECT email FROM users").all();
+} catch {
+  existingAccounts = [];
+}
+
+const realAccounts = existingAccounts.filter(
+  (account) => !DEMO_EMAILS.has(String(account.email ?? "").toLowerCase()),
+);
+
+if (realAccounts.length > 0 && process.env.SRIKEYS_ALLOW_RESEED !== "1") {
+  console.error(
+    `Refusing to seed: ${realAccounts.length} non-demo account(s) exist in ${file}.`,
+  );
+  console.error(
+    "Seeding resets every table and would delete real records. Use a separate database (SRIKEYS_DB_PATH) for demo data.",
+  );
+  db.close();
+  process.exit(1);
+}
+
 db.exec(readFileSync(path.join(root, "db", "schema.sql"), "utf8"));
 
 /** Mirrors the runner in lib/db.ts so the seed also upgrades an older file. */
@@ -265,6 +306,8 @@ insertUser.run(ids.uMeera, "meera@srikeysacademy.com", passwordHash, "Meera Nair
 insertUser.run(ids.uParent, "parent@srikeysacademy.com", passwordHash, "Priya Sharma", "parent", "+91 90000 00003", iso(now), iso(now));
 insertUser.run(ids.uAnanya, "ananya@srikeysacademy.com", passwordHash, "Ananya Rao", "teacher", "+91 90000 00004", iso(now), iso(now));
 insertUser.run(ids.uArjun, "arjun@srikeysacademy.com", passwordHash, "Arjun Menon", "teacher", "+91 90000 00005", iso(now), iso(now));
+// Demo administrator. Real administrators are provisioned by the academy.
+insertUser.run(id(), "admin@srikeysacademy.com", passwordHash, "SriKeys Admin", "admin", "+91 90000 00006", iso(now), iso(now));
 
 insertStudent.run(ids.sAarav, ids.uAarav, "Aarav Sharma", "2016-04-12", "Piano · Beginner", "Grade 1", "2025-06-14", "Priya Sharma", "Demo student record. Replace before launch.", "aarav@srikeysacademy.com");
 insertStudent.run(ids.sMeera, ids.uMeera, "Meera Nair", "2013-09-03", "Piano · Intermediate", "Grade 3", "2024-01-20", "Lakshmi Nair", "Demo student record. Replace before launch.", "meera@srikeysacademy.com");
@@ -676,6 +719,36 @@ insertAnnouncement.run(id(), "Demo announcement · Term dates to be confirmed", 
 insertAnnouncement.run(id(), "Demo announcement · Recital planning", "Sample announcement shown to demonstrate the portal layout. No real event has been scheduled.", "all", ids.uAnanya, "2026-11-10", "published", 0, "2026-11-10");
 insertAnnouncement.run(id(), "Demo announcement · Teacher briefing", "Sample teacher-facing announcement for portal review only.", "teachers", ids.uAnanya, "2026-11-12", "published", 0, "2026-11-12");
 insertAnnouncement.run(id(), "Draft announcement · not yet published", "This draft exists so the portal can be checked for leaking unpublished announcements.", "all", ids.uAnanya, "2026-11-18", "draft", 0, "2026-11-18");
+
+insertAnnouncement.run(id(), "Demo announcement · Parent–teacher meetings", "Guardian-only sample notice: meetings are booked through the academy office. Shown to confirm the parent audience works.", "parents", ids.uAnanya, "2026-11-20", "published", 0, "2026-11-20");
+
+/* ---------------- Academy calendar ---------------- */
+const insertEvent = db.prepare(
+  "INSERT INTO calendar_events (id, title, description, kind, starts_at, ends_at, all_day, audience, location, created_by_user_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+);
+insertEvent.run(id(), "Winter recital", "Informal recital for all students and families. Two pieces per student.", "performance", "2026-12-20T17:00:00+05:30", "2026-12-20T19:00:00+05:30", 0, "all", "Academy hall", ids.uAnanya, iso(now), iso(now));
+insertEvent.run(id(), "Grade examinations", "Practical and theory examinations for students entering the next grade.", "exam", "2026-12-12T10:00:00+05:30", "2026-12-12T13:00:00+05:30", 0, "students", "Academy hall", ids.uAnanya, iso(now), iso(now));
+insertEvent.run(id(), "Parent–teacher meetings", "Fifteen-minute slots with each child's teacher. Booking through the office.", "event", "2026-12-05T16:00:00+05:30", "2026-12-05T19:00:00+05:30", 0, "parents", null, ids.uAnanya, iso(now), iso(now));
+insertEvent.run(id(), "Academy holiday", "The academy is closed for the day. No classes are scheduled.", "holiday", "2026-12-25T00:00:00+05:30", null, 1, "all", null, ids.uAnanya, iso(now), iso(now));
+
+/* ---------------- Report card grades (demo) ---------------- */
+const demoGrades = [
+  ["attendance", "excellent", "Attends consistently and arrives ready to play."],
+  ["sight_reading", "very_good", "Reads short passages steadily; keep counting aloud."],
+  ["aural", "good", "Recognises intervals within the octave."],
+  ["musical_expression", "very_good", "Phrasing is shaping up nicely in the slow pieces."],
+  ["theory", "good", "Key signatures and simple cadences are secure."],
+  ["practical", "excellent", "Both hands together without hesitation."],
+  ["technique", "very_good", "Rounded hand shape; relax the wrist in faster passages."],
+];
+const insertGrade = db.prepare(
+  "INSERT OR IGNORE INTO report_card_grades (id, report_id, category, grade, comment, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+);
+for (const report of db.prepare("SELECT id FROM progress_reports WHERE status = 'published'").all()) {
+  for (const [category, grade, comment] of demoGrades) {
+    insertGrade.run(id(), report.id, category, grade, comment, iso(now));
+  }
+}
 
 const counts = db
   .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")

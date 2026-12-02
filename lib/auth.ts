@@ -132,8 +132,12 @@ export async function authenticate(
   email: string,
   password: string,
 ): Promise<AppUser | null> {
+  // A deactivated account is treated exactly like a wrong password: no session
+  // is issued and the reason is never disclosed to the caller.
   const row = one<UserRow>(
-    "SELECT id, email, password_hash, full_name, role, phone FROM users WHERE lower(email) = lower(?)",
+    `SELECT id, email, password_hash, full_name, role, phone
+       FROM users
+      WHERE lower(email) = lower(?) AND deactivated_at IS NULL`,
     email.trim(),
   );
 
@@ -194,10 +198,12 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     phone: string | null;
     expires_at: string;
   }>(
+    // Deactivation also invalidates sessions that were already open, so a
+    // signed-in account loses access on its next request.
     `SELECT u.id, u.email, u.full_name, u.role, u.phone, s.expires_at
        FROM sessions s
        JOIN users u ON u.id = s.user_id
-      WHERE s.token_hash = ?`,
+      WHERE s.token_hash = ? AND u.deactivated_at IS NULL`,
     tokenHash(token),
   );
 
@@ -317,8 +323,9 @@ export async function requireStudentPortal(): Promise<{
   const user = await getSessionUser();
   if (!user) redirect("/portal/student/login");
   if (user.role === "teacher") redirect("/portal/teacher");
+  if (user.role === "admin") redirect("/portal/admin");
   if (user.role !== "student" && user.role !== "parent") {
-    redirect("/login?notice=admin");
+    redirect("/portal/student/login");
   }
 
   const students = listStudentsForUser(user);
@@ -351,6 +358,31 @@ export function teacherStudents(teacherId: string): PortalStudent[] {
   );
 }
 
+/** The teacher record behind a teacher login, if one exists. */
+export function findTeacherAccount(userId: string): TeacherAccount | undefined {
+  return one<TeacherAccount>(
+    "SELECT id, title, instruments, bio FROM teachers WHERE user_id = ?",
+    userId,
+  );
+}
+
+/**
+ * Authoritative "can this account open its own portal?" check.
+ *
+ * The portal guards and the portal login pages both call this, so their
+ * decisions can never disagree (which is what produced the unlinked-account
+ * redirect cycle). Account provisioning must create the user and its linked
+ * student/teacher record in one transaction, so a live account is never
+ * unlinked.
+ */
+export function accountIsLinked(user: AppUser): boolean {
+  if (user.role === "student" || user.role === "parent") {
+    return listStudentsForUser(user).length > 0;
+  }
+  if (user.role === "teacher") return Boolean(findTeacherAccount(user.id));
+  return true;
+}
+
 export function teacherCanAccessStudent(
   teacherId: string,
   studentId: string,
@@ -374,13 +406,26 @@ export async function requireTeacherPortal(): Promise<{
   if (user.role === "student" || user.role === "parent") {
     redirect("/portal/student");
   }
-  if (user.role !== "teacher") redirect("/login?notice=admin");
+  if (user.role === "admin") redirect("/portal/admin");
+  if (user.role !== "teacher") redirect("/portal/teacher/login");
 
-  const teacher = one<TeacherAccount>(
-    "SELECT id, title, instruments, bio FROM teachers WHERE user_id = ?",
-    user.id,
-  );
+  const teacher = findTeacherAccount(user.id);
   if (!teacher) redirect("/portal/teacher/login?error=unlinked");
 
   return { user, teacher, students: teacherStudents(teacher.id) };
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin access — the whole academy, so the check is role-only         */
+/* ------------------------------------------------------------------ */
+
+export async function requireAdminPortal(): Promise<{ user: SessionUser }> {
+  const user = await getSessionUser();
+  if (!user) redirect("/portal/admin/login");
+  if (user.role === "teacher") redirect("/portal/teacher");
+  if (user.role === "student" || user.role === "parent") {
+    redirect("/portal/student");
+  }
+  if (user.role !== "admin") redirect("/portal/admin/login");
+  return { user };
 }

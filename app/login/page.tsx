@@ -10,7 +10,7 @@ import { getSessionUser } from "@/lib/auth";
 export const metadata: Metadata = {
   title: "Login · SriKeys Academy",
   description:
-    "Sign in to the SriKeys Academy Student & Parent Portal or Teacher Portal.",
+    "Sign in to the SriKeys Academy Student & Parent Portal, Teacher Portal or Admin Portal.",
   robots: { index: false, follow: false },
 };
 
@@ -26,25 +26,25 @@ const portals = [
     href: "/portal/teacher/login",
     title: "Teacher Portal",
     description:
-      "An individual sign-in for each teacher — assigned students, teaching timetable, attendance, homework and progress updates.",
+      "An individual sign-in for each teacher — assigned students, teaching timetable, attendance, homework and progress reports.",
     badge: "Teachers",
+  },
+  {
+    href: "/portal/admin/login",
+    title: "Admin Portal",
+    description:
+      "The academy management system — accounts, classes, attendance, fees, report cards, announcements and enquiries.",
+    badge: "Administrators",
   },
 ];
 
-export default async function LoginChooserPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ notice?: string }>;
-}) {
+export default async function LoginChooserPage() {
   const user = await getSessionUser();
   if (user) {
-    if (user.role === "student" || user.role === "parent") {
-      redirect("/portal/student");
-    }
+    if (user.role === "admin") redirect("/portal/admin");
     if (user.role === "teacher") redirect("/portal/teacher");
+    redirect("/portal/student");
   }
-
-  const { notice } = await searchParams;
 
   return (
     <AuthShell
@@ -53,13 +53,6 @@ export default async function LoginChooserPage({
       intro="The public website is open to everyone. Student records, teaching schedules and financial details live in a separate, authenticated portal."
     >
       <div className="space-y-4">
-        {notice === "admin" && (
-          <div className="rounded-xl border border-line bg-white p-4 text-[0.875rem] text-ink-muted">
-            Administrator access will open with the admin dashboard in a later
-            task.
-          </div>
-        )}
-
         {portals.map((portal) => (
           <Card key={portal.href} className="p-6">
             <Badge tone="outline">{portal.badge}</Badge>
@@ -77,8 +70,8 @@ export default async function LoginChooserPage({
         ))}
 
         <p className="text-[0.8125rem] leading-relaxed text-ink-muted">
-          Accounts are created by the academy. Administrator access is separate
-          and will be added with the admin dashboard.
+          Accounts are created by the academy. Students, parents and teachers
+          cannot register themselves — the administrator issues every sign-in.
         </p>
       </div>
     </AuthShell>

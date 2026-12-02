@@ -9,22 +9,34 @@ export const academy = {
   name: "SriKeys Academy",
   tagline: "Piano · Keyboard · Music Theory",
   promise: "Where every learner finds their note.",
-  phone: "+91 90000 00000",
-  email: "hello@srikeysacademy.com",
+  /** Official published contact number. Every public page reads it from here. */
+  phone: "8074258677",
+  /** Official published contact email. Every public page reads it from here. */
+  email: "srikeys.music@gmail.com",
   address: "Studio address to be confirmed",
   hours: "Mon–Sat · 9:00 am – 8:00 pm",
 };
 
-/** Contact actions with placeholder values, centralised so they change in one place. */
+/** Dialable form of the official number, used for clickable tel: links. */
+const telHref = "tel:+918074258677";
+
+/** Contact actions, centralised so the official details change in one place. */
 export const enquiry = {
-  mailto:
-    "mailto:hello@srikeysacademy.com?subject=Enquiry%20about%20music%20lessons",
-  tel: "tel:+919000000000",
-  whatsapp: "https://wa.me/919000000000",
+  mailto: `mailto:${academy.email}?subject=Enquiry%20about%20music%20lessons`,
+  tel: telHref,
+  whatsapp: "https://wa.me/918074258677",
 };
 
 /** Internal destination for every "Enquire Now" action — the Contact page form. */
 export const enquiryHref = "/contact#enquiry";
+
+/**
+ * Link from a course card to the existing enquiry form with that programme
+ * already selected. The Contact page validates the value before using it.
+ */
+export function courseEnquiryHref(course: string) {
+  return `/contact?course=${encodeURIComponent(course)}#enquiry`;
+}
 
 /**
  * Academy WhatsApp line used by the floating chat button on public pages.
@@ -39,7 +51,7 @@ const whatsappMessage =
 
 export const whatsapp = {
   number: whatsappNumber,
-  display: "+91 80742 58677",
+  display: academy.phone,
   message: whatsappMessage,
   label: "Chat with SriKeys",
   href: `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`,

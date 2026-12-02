@@ -8,8 +8,7 @@ const messages: Record<string, string> = {
   missing: "Enter your email address and password.",
   rate: "Too many attempts. Please wait ten minutes before trying again.",
   unlinked:
-    "Your account is not linked to a student record yet. Please contact the academy.",
-  admin: "Administrator access will open with the admin dashboard.",
+    "This account is not linked to an academy record yet. Please contact the academy.",
 };
 
 const demoPassword = "SriKeys@2026";
@@ -19,11 +18,14 @@ export function LoginForm({
   error,
   next,
   demoAccounts,
+  signedInEmail,
 }: {
-  portal: "student" | "teacher";
+  portal: "student" | "teacher" | "admin";
   error?: string;
   next?: string;
   demoAccounts: { role: string; email: string }[];
+  /** Set when a signed-in account is not linked and must stay on this page. */
+  signedInEmail?: string;
 }) {
   const message = error ? (messages[error] ?? messages.invalid) : undefined;
   const showDemo = process.env.NODE_ENV !== "production";
@@ -42,6 +44,26 @@ export function LoginForm({
           className="mt-5 rounded-xl border border-brand/40 bg-brand/10 p-3.5 text-[0.875rem] leading-relaxed text-brand-deep"
         >
           {message}
+        </div>
+      )}
+
+      {signedInEmail && (
+        <div className="mt-5 rounded-xl border border-line bg-cream/80 p-3.5 text-[0.8125rem] leading-relaxed text-ink-muted">
+          <p>
+            You are signed in as{" "}
+            <span className="font-semibold text-ink">{signedInEmail}</span>, but
+            this account has no {portal === "teacher" ? "teacher" : "student"}{" "}
+            record linked to it yet.
+          </p>
+          <p className="mt-1">
+            Ask the academy to complete the link, then sign in again — or sign
+            out to use another account.
+          </p>
+          <form action="/api/auth/logout" method="post" className="mt-3">
+            <button type="submit" className={buttonClass("secondary", "sm")}>
+              Sign out
+            </button>
+          </form>
         </div>
       )}
 
@@ -84,16 +106,20 @@ export function LoginForm({
       </p>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-5 text-[0.8125rem]">
-        <Link
-          href={
-            portal === "student"
-              ? "/portal/teacher/login"
-              : "/portal/student/login"
-          }
-          className="rounded font-semibold text-brand-deep underline decoration-brand/40 underline-offset-4 transition-colors hover:decoration-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep"
-        >
-          {portal === "student" ? "Teacher sign in" : "Student & parent sign in"}
-        </Link>
+        {portal !== "admin" ? (
+          <Link
+            href={
+              portal === "student"
+                ? "/portal/teacher/login"
+                : "/portal/student/login"
+            }
+            className="rounded font-semibold text-brand-deep underline decoration-brand/40 underline-offset-4 transition-colors hover:decoration-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep"
+          >
+            {portal === "student" ? "Teacher sign in" : "Student & parent sign in"}
+          </Link>
+        ) : (
+          <span className="text-ink-muted">Administrator access</span>
+        )}
         <Link
           href="/login"
           className="rounded text-ink-muted transition-colors hover:text-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep"

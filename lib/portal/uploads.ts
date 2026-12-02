@@ -37,7 +37,20 @@ const rules: Rule[] = [
   { mime: "video/webm", ext: "webm", kind: "video", purpose: "video", maxBytes: 50 * MB },
 ];
 
-export class UploadError extends Error {}
+export type UploadErrorCode =
+  | "unsupported_type"
+  | "empty"
+  | "too_large"
+  | "content_mismatch";
+
+export class UploadError extends Error {
+  readonly code: UploadErrorCode;
+
+  constructor(message: string, code: UploadErrorCode = "unsupported_type") {
+    super(message);
+    this.code = code;
+  }
+}
 
 function startsWith(bytes: Uint8Array, signature: number[]): boolean {
   return signature.every((value, index) => bytes[index] === value);
@@ -81,14 +94,16 @@ export async function validateUpload(file: File): Promise<ValidatedUpload> {
   if (!rule) {
     throw new UploadError(
       "Unsupported file type. Upload a PDF, PNG, JPEG, MP3, M4A, MP4 or WebM file.",
+      "unsupported_type",
     );
   }
-  if (file.size === 0) throw new UploadError("The file is empty.");
+  if (file.size === 0) throw new UploadError("The file is empty.", "empty");
   if (file.size > rule.maxBytes) {
     throw new UploadError(
       `That file is too large. The limit for this type is ${Math.round(
         rule.maxBytes / MB,
       )} MB.`,
+      "too_large",
     );
   }
 
@@ -96,6 +111,7 @@ export async function validateUpload(file: File): Promise<ValidatedUpload> {
   if (!matchesKind(buffer, rule.kind)) {
     throw new UploadError(
       "The file contents do not match its type. Please upload the original file.",
+      "content_mismatch",
     );
   }
 
@@ -113,6 +129,21 @@ export type StoredFile = {
   mimeType: string;
   sizeBytes: number;
 };
+
+/**
+ * The name shown to people and sent in Content-Disposition.
+ *
+ * A browser sends only the base name, but a crafted request can send any
+ * string, so directory separators and control characters are stripped here.
+ */
+function displayName(raw: string, ext: string): string {
+  const base = path
+    .basename(raw.replace(/\\/g, "/"))
+    .replace(/[\u0000-\u001f\u007f"]/g, "")
+    .replace(/^\.+/, "")
+    .trim();
+  return base.slice(0, 200) || `upload.${ext}`;
+}
 
 export async function storeUpload(options: {
   file: File;
@@ -139,7 +170,7 @@ export async function storeUpload(options: {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     storageKey,
-    options.file.name.slice(0, 200) || `upload.${rule.ext}`,
+    displayName(options.file.name, rule.ext),
     rule.mime,
     buffer.length,
     checksum,
@@ -154,7 +185,7 @@ export async function storeUpload(options: {
   return {
     id,
     storageKey,
-    originalName: options.file.name,
+    originalName: displayName(options.file.name, rule.ext),
     mimeType: rule.mime,
     sizeBytes: buffer.length,
   };

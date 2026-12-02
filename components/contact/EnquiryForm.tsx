@@ -9,6 +9,7 @@ import {
   ENQUIRY_LIMITS,
   emptyEnquiry,
   validateEnquiry,
+  type EnquiryCourse,
   type EnquiryDraft,
   type EnquiryErrors,
 } from "@/lib/enquiry/validation";
@@ -30,8 +31,15 @@ function describedBy(field: keyof EnquiryDraft, error?: string) {
   return error ? `${fieldIds[field]}-error` : undefined;
 }
 
-export function EnquiryForm() {
-  const [values, setValues] = useState<EnquiryDraft>(emptyEnquiry);
+export function EnquiryForm({
+  initialCourse,
+}: {
+  /** Preselected programme, e.g. when a course card links here. */
+  initialCourse?: EnquiryCourse;
+}) {
+  const [values, setValues] = useState<EnquiryDraft>(() =>
+    initialCourse ? { ...emptyEnquiry, course: initialCourse } : emptyEnquiry,
+  );
   const [errors, setErrors] = useState<EnquiryErrors>({});
   const [formError, setFormError] = useState<string>();
   const [status, setStatus] = useState<Status>("idle");
@@ -120,7 +128,9 @@ export function EnquiryForm() {
   }
 
   function startAnother() {
-    setValues(emptyEnquiry);
+    setValues(
+      initialCourse ? { ...emptyEnquiry, course: initialCourse } : emptyEnquiry,
+    );
     setErrors({});
     setFormError(undefined);
     setReference(undefined);
@@ -167,6 +177,15 @@ export function EnquiryForm() {
         >
           {formError}
         </div>
+      )}
+
+      {values.course && (
+        <p className="type-caption flex flex-wrap items-center gap-2">
+          Enquiring about
+          <span className="rounded-pill border border-line bg-peach/40 px-3 py-1 font-semibold text-ink">
+            {values.course}
+          </span>
+        </p>
       )}
 
       <div className="grid gap-5 sm:grid-cols-2">

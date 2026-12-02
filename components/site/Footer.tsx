@@ -51,9 +51,6 @@ export function Footer({
                 </p>
                 <p>{academy.hours}</p>
                 <p>{academy.address}</p>
-                <p className="type-caption pt-1">
-                  Contact details are placeholders pending confirmation.
-                </p>
               </address>
             )}
 

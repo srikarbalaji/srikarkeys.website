@@ -12,6 +12,23 @@ const providers: Array<{ provider: string; hosts: string[] }> = [
   { provider: "Jitsi", hosts: ["meet.jit.si"] },
 ];
 
+/**
+ * The link a student may actually use right now: a scheduled class with a
+ * valid provider link that has not finished. Expired and cancelled classes
+ * never expose a link.
+ */
+export function activeMeetingLink(input: {
+  status: string;
+  endsAt: string;
+  meetingUrl: string | null;
+}): { url: string; provider: string } | null {
+  if (input.status !== "scheduled") return null;
+  if (!input.meetingUrl) return null;
+  if (new Date(input.endsAt).getTime() < Date.now() - 15 * 60 * 1000) return null;
+  const result = validateMeetingUrl(input.meetingUrl);
+  return result.ok ? { url: result.url, provider: result.provider } : null;
+}
+
 export type MeetingLinkResult =
   | { ok: true; url: string; provider: string }
   | { ok: false; error: string };

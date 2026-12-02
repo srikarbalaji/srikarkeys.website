@@ -86,10 +86,6 @@ export function CtaSection() {
                 </div>
               ))}
             </dl>
-            <p className="type-caption mt-4">
-              Contact details are placeholders pending confirmation from the
-              academy.
-            </p>
           </div>
         </Reveal>
       </div>

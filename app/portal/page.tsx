@@ -13,5 +13,6 @@ export default async function PortalEntryPage() {
     redirect("/portal/student");
   }
   if (user.role === "teacher") redirect("/portal/teacher");
-  redirect("/login?notice=admin");
+  if (user.role === "admin") redirect("/portal/admin");
+  redirect("/login");
 }

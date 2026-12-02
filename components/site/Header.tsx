@@ -79,9 +79,9 @@ export function Header({
         <Link
           href={homeHref}
           aria-label={`${academy.name} home`}
-          className="flex-none rounded-lg"
+          className="flex-none rounded-lg py-1"
         >
-          <LogoLockup />
+          <LogoLockup variant="prominent" />
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">

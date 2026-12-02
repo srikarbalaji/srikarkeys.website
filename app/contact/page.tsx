@@ -4,6 +4,7 @@ import { PageHead } from "@/components/site/PageHead";
 import { Card } from "@/components/ui/Card";
 import { Reveal } from "@/components/ui/Reveal";
 import { EnquiryForm } from "@/components/contact/EnquiryForm";
+import { asEnquiryCourse } from "@/lib/enquiry/validation";
 import { academy, enquiry } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -26,7 +27,19 @@ const nextSteps = [
   "If it suits, we confirm a place and arrange the first lesson.",
 ];
 
-export default function ContactPage() {
+export default async function ContactPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ course?: string | string[] }>;
+}) {
+  // Course cards link here with ?course=<programme>#enquiry. Only an exact
+  // programme name preselects the form; anything else is ignored.
+  const params = await searchParams;
+  const requested = Array.isArray(params.course)
+    ? params.course[0]
+    : params.course;
+  const initialCourse = asEnquiryCourse(requested);
+
   return (
     <PageShell>
       <PageHead
@@ -46,7 +59,7 @@ export default function ContactPage() {
                   like to learn. We will reply with a recommendation.
                 </p>
                 <div className="mt-7">
-                  <EnquiryForm />
+                  <EnquiryForm initialCourse={initialCourse} />
                 </div>
               </Card>
             </div>
@@ -80,10 +93,6 @@ export default function ContactPage() {
                     </div>
                   ))}
                 </dl>
-                <p className="type-caption mt-4">
-                  Contact details are placeholders pending confirmation from the
-                  academy.
-                </p>
               </Card>
 
               <Card tone="leaf" className="p-6 md:p-8">

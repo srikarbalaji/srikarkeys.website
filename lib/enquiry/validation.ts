@@ -10,6 +10,18 @@ export const ENQUIRY_COURSES = ["Piano", "Keyboard", "Music Theory"] as const;
 
 export type EnquiryCourse = (typeof ENQUIRY_COURSES)[number];
 
+/**
+ * Narrows an untrusted value (a query string, say) to a real programme name.
+ * Returns undefined rather than guessing, so a bad link simply preselects
+ * nothing instead of failing validation later.
+ */
+export function asEnquiryCourse(value: unknown): EnquiryCourse | undefined {
+  const candidate = typeof value === "string" ? value.trim() : "";
+  return (ENQUIRY_COURSES as readonly string[]).includes(candidate)
+    ? (candidate as EnquiryCourse)
+    : undefined;
+}
+
 export const ENQUIRY_LIMITS = {
   guardianName: 80,
   studentName: 80,
@@ -54,7 +66,8 @@ export const emptyEnquiry: EnquiryDraft = {
   email: "",
   phone: "",
   studentAge: "",
-  // No programme is pre-selected: the family must choose one of the three.
+  // Nothing is pre-selected by default: the family must choose one of the three.
+  // A course link from a course card may preselect one (see asEnquiryCourse).
   course: "",
   experience: "",
   message: "",

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Reveal } from "@/components/ui/Reveal";
 import { CourseCard } from "@/components/cards/Cards";
+import { courseEnquiryHref } from "@/lib/site";
 import { SectionHead } from "./SectionHead";
 
 type Course = {
@@ -121,7 +122,7 @@ export function CoursesSection() {
                 highlights={course.learn}
                 image={course.image}
                 tone={course.tone}
-                learnMoreHref="/contact#enquiry"
+                enquiryHref={courseEnquiryHref(course.title)}
               />
             ))}
 

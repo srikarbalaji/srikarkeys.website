@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
+import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 
@@ -13,7 +13,7 @@ export function CourseCard({
   details,
   highlights,
   image,
-  learnMoreHref,
+  enquiryHref,
   tone = "peach",
 }: {
   title: string;
@@ -25,7 +25,8 @@ export function CourseCard({
   details?: string[];
   highlights: string[];
   image?: string;
-  learnMoreHref?: string;
+  /** Destination of the card's Send an Enquiry button (the Contact form). */
+  enquiryHref?: string;
   tone?: "peach" | "leaf" | "sun";
 }) {
   const washes = {
@@ -88,13 +89,15 @@ export function CourseCard({
             <span>{format}</span>
             <span className="text-right">{duration}</span>
           </div>
-          {learnMoreHref && (
-            <Link
-              href={learnMoreHref}
-              aria-label={`Learn more about ${title}`}
-              className="mt-3 inline-flex items-center gap-1.5 rounded text-[0.8125rem] font-semibold text-brand-deep underline decoration-brand/40 underline-offset-4 transition-colors hover:decoration-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep"
+          {enquiryHref && (
+            <ButtonLink
+              href={enquiryHref}
+              variant="secondary"
+              size="sm"
+              className="mt-4 w-full"
+              aria-label={`Send an enquiry about the ${title} course`}
             >
-              Learn more
+              Send an Enquiry
               <svg
                 aria-hidden
                 viewBox="0 0 20 20"
@@ -107,7 +110,7 @@ export function CourseCard({
               >
                 <path d="M4 10h12M11 5l5 5-5 5" />
               </svg>
-            </Link>
+            </ButtonLink>
           )}
         </div>
       </div>

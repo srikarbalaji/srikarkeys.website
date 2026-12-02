@@ -9,7 +9,7 @@ import {
 } from "@/lib/auth";
 import { clientKey, isSameOrigin } from "@/lib/request";
 
-type Portal = "student" | "teacher";
+type Portal = "student" | "teacher" | "admin";
 
 const portals: Record<
   Portal,
@@ -24,6 +24,11 @@ const portals: Record<
     roles: ["teacher"],
     loginPath: "/portal/teacher/login",
     home: "/portal/teacher",
+  },
+  admin: {
+    roles: ["admin"],
+    loginPath: "/portal/admin/login",
+    home: "/portal/admin",
   },
 };
 
